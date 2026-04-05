@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "codecurator-backend"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",   # line too long — formatter handles this
+    "B008",   # Depends() in function defaults is idiomatic FastAPI
+    "E712",   # == True/False comparisons are intentional in SQLAlchemy filters
+]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/*" = ["E501", "F401"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+disallow_untyped_defs = true
+warn_return_any = true
+warn_unused_ignores = false
+
+[[tool.mypy.overrides]]
+# SQLAlchemy relationship forward refs require the ORM plugin to resolve;
+# suppress false-positive name-defined errors in model files.
+module = ["app.models.*", "migrations.*"]
+ignore_errors = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
