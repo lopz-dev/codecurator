@@ -303,7 +303,7 @@ function ConfigTab() {
         </div>
       )}
       {!entries.length
-        ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>No config entries yet. Use "+ Add Config" to add one.</p>
+        ? <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>No config entries yet. Use &quot;+ Add Config&quot; to add one.</p>
         : (
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
             <thead><tr style={{ background: '#f9fafb' }}><th style={th}>Key</th><th style={th}>Value</th><th style={th}>Actions</th></tr></thead>

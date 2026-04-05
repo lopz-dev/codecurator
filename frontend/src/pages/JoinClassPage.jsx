@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { enrollInClass } from '@/services/classes'
-import { getErrorMessage } from '@/utils/errors'
 import Layout from '@/components/common/Layout'
 import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'

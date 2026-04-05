@@ -9,7 +9,7 @@ export default function Layout({ children }) {
   const navigate = useNavigate()
 
   async function handleLogout() {
-    try { await logout() } catch (_) { /* ignore */ }
+    try { await logout() } catch (_err) { /* ignore */ }
     clearUser()
     navigate('/login')
   }

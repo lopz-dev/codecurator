@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { login } from '@/services/auth'
-import { getErrorMessage } from '@/utils/errors'
 import { useAuthStore } from '@/store/authStore'
 import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'
