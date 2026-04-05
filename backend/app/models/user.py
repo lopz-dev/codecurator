@@ -27,6 +27,12 @@ class User(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
+    taught_classes: Mapped[list["Class"]] = relationship(  # noqa: F821
+        back_populates="teacher", foreign_keys="Class.teacher_id"
+    )
+    enrollments: Mapped[list["Enrollment"]] = relationship(  # noqa: F821
+        back_populates="student", cascade="all, delete-orphan"
+    )
     refresh_tokens: Mapped[list["RefreshToken"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )

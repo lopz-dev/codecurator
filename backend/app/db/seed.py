@@ -12,7 +12,7 @@ from app.auth.security import hash_password
 async def seed() -> None:
     async with AsyncSessionLocal() as db:
         # Check if already seeded
-        result = await db.execute(select(User).where(User.email == "admin@codecurator.local"))
+        result = await db.execute(select(User).where(User.email == "admin@example.com"))
         if result.scalar_one_or_none():
             print("Already seeded.")
             return
@@ -20,21 +20,21 @@ async def seed() -> None:
         # Superadmin
         admin = User(
             name="Super Admin",
-            email="admin@codecurator.local",
+            email="admin@example.com",
             password_hash=hash_password("admin123"),
             role=UserRole.superadmin,
         )
         # Teacher
         teacher = User(
             name="Jane Teacher",
-            email="teacher@codecurator.local",
+            email="teacher@example.com",
             password_hash=hash_password("teacher123"),
             role=UserRole.teacher,
         )
         # Student
         student = User(
             name="John Student",
-            email="student@codecurator.local",
+            email="student@example.com",
             password_hash=hash_password("student123"),
             role=UserRole.student,
         )
