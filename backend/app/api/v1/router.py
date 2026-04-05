@@ -1,6 +1,16 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin, auth, classes, leaderboard, notifications, problems, submissions, test_cases, users
+from app.api.v1 import (
+    admin,
+    auth,
+    classes,
+    leaderboard,
+    notifications,
+    problems,
+    submissions,
+    test_cases,
+    users,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 

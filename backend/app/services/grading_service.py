@@ -1,13 +1,13 @@
 """Grading: best submission selection + late penalty + grade upsert."""
 import uuid
-from datetime import date, datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.grade import Grade
-from app.models.submission import Submission, SubmissionResult, SubmissionStatus
+from app.models.submission import Submission, SubmissionStatus
 
 
 def _count_weekdays(start: datetime, end: datetime) -> int:

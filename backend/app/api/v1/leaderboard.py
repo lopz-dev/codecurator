@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import and_, select
@@ -7,14 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.middleware import get_current_user
 from app.db.session import get_db
-from app.models.enrollment import Enrollment
 from app.models.grade import Grade
 from app.models.problem import Problem
-from app.models.submission import Submission, SubmissionStatus
-from app.models.submission import SubmissionResult
+from app.models.submission import Submission, SubmissionResult, SubmissionStatus
 from app.models.user import User, UserRole
 from app.schemas.leaderboard import LeaderboardEntry, ProblemLeaderboardEntry
-from app.services.class_service import get_class_by_id, is_student_enrolled, get_students
+from app.services.class_service import get_class_by_id, get_students, is_student_enrolled
 from app.services.problem_service import get_problem_by_id
 
 router = APIRouter(tags=["leaderboard"])
@@ -53,7 +51,7 @@ async def get_leaderboard(
     if not problems:
         return []
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # For student visibility: if any active problem has leaderboard hidden before deadline
     if current_user.role == UserRole.student:

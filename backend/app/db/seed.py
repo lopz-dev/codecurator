@@ -3,10 +3,10 @@ import asyncio
 
 from sqlalchemy import select
 
+from app.auth.security import hash_password
 from app.db.session import AsyncSessionLocal
 from app.models.platform_config import PlatformConfig
 from app.models.user import User, UserRole
-from app.auth.security import hash_password
 
 
 async def seed() -> None:

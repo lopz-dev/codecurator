@@ -10,7 +10,7 @@ from app.models.class_ import Class
 from app.models.enrollment import Enrollment
 from app.models.platform_config import PlatformConfig
 from app.models.problem import Problem
-from app.models.submission import Submission, SubmissionStatus
+from app.models.submission import Submission
 from app.models.user import User, UserRole
 from app.schemas.class_ import ClassRead
 from app.schemas.problem import ProblemRead, ProblemUpdate

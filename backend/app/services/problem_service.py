@@ -1,6 +1,5 @@
 import uuid
 
-from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -8,7 +7,7 @@ from sqlalchemy.orm import selectinload
 from app.models.problem import Problem
 from app.models.test_case import TestCase, TestCaseVersion
 from app.models.user import User, UserRole
-from app.schemas.problem import ProblemCreate, ProblemCopyRequest, ProblemUpdate
+from app.schemas.problem import ProblemCopyRequest, ProblemCreate, ProblemUpdate
 
 
 async def create_problem(

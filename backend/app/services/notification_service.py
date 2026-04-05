@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,13 +70,14 @@ async def notify_submission_graded(
 
 
 async def send_deadline_reminders(db: AsyncSession, lead_hours: int = 24) -> None:
+    from sqlalchemy import and_
+
     from app.models.enrollment import Enrollment
     from app.models.problem import Problem
     from app.models.submission import Submission, SubmissionStatus
-    from sqlalchemy import and_, not_, exists
 
-    cutoff = datetime.now(timezone.utc) + timedelta(hours=lead_hours)
-    now = datetime.now(timezone.utc)
+    cutoff = datetime.now(UTC) + timedelta(hours=lead_hours)
+    now = datetime.now(UTC)
 
     # Problems with deadline in the next lead_hours window
     result = await db.execute(
@@ -119,7 +120,7 @@ async def send_deadline_reminders(db: AsyncSession, lead_hours: int = 24) -> Non
                         Notification.user_id == student_id,
                         Notification.type == NotificationType.deadline_approaching,
                         Notification.related_entity_id == str(problem.id),
-                        Notification.created_at >= datetime.now(timezone.utc) - timedelta(hours=lead_hours + 1),
+                        Notification.created_at >= datetime.now(UTC) - timedelta(hours=lead_hours + 1),
                     )
                 )
             )

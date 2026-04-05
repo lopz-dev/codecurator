@@ -7,10 +7,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import require_role
 from app.auth.middleware import get_current_user
 from app.db.session import get_db
+from app.models.notification import NotificationType
 from app.models.problem import Problem
 from app.models.submission import Submission, SubmissionResult, SubmissionStatus
 from app.models.user import User, UserRole
-from app.schemas.class_ import ClassCreate, ClassRead, ClassUpdate, EnrollRequest, LeaderboardSettingsUpdate
+from app.schemas.class_ import (
+    ClassCreate,
+    ClassRead,
+    ClassUpdate,
+    EnrollRequest,
+    LeaderboardSettingsUpdate,
+)
 from app.schemas.user import UserRead
 from app.services.class_service import (
     archive_class,
@@ -24,7 +31,6 @@ from app.services.class_service import (
     update_class,
 )
 from app.services.notification_service import create_notification
-from app.models.notification import NotificationType
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 

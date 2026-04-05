@@ -1,7 +1,7 @@
 import uuid
 
 from sqlalchemy import UUID
-from sqlalchemy.orm import DeclarativeBase, mapped_column, MappedColumn
+from sqlalchemy.orm import DeclarativeBase, MappedColumn, mapped_column
 
 
 class Base(DeclarativeBase):

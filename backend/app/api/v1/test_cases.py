@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import require_role
 from app.auth.middleware import get_current_user
 from app.db.session import get_db
-from app.models.notification import NotificationType
 from app.models.user import User, UserRole
 from app.schemas.test_case import (
     CreateVersionRequest,

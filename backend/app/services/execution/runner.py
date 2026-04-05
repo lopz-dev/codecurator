@@ -1,5 +1,6 @@
 """Sandboxed code execution runner."""
 import asyncio
+import contextlib
 import logging
 import os
 import tempfile
@@ -75,7 +76,7 @@ async def _run_process(
             stdout, stderr = await asyncio.wait_for(
                 proc.communicate(stdin_bytes), timeout=timeout_s
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             proc.kill()
             await proc.wait()
             elapsed = (time.monotonic() - start) * 1000
@@ -154,10 +155,8 @@ async def _run_in_sandbox(
         if container_id:
             await _run_process(["docker", "rm", "-f", container_id], timeout_s=10.0)
         if tmp_path:
-            try:
+            with contextlib.suppress(Exception):
                 os.unlink(tmp_path)
-            except Exception:
-                pass
 
 
 async def _mark_error(submission, problem, db) -> None:

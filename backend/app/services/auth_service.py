@@ -1,11 +1,16 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.security import verify_password
-from app.auth.tokens import create_access_token, create_refresh_token, decode_refresh_token, hash_token
+from app.auth.tokens import (
+    create_access_token,
+    create_refresh_token,
+    decode_refresh_token,
+    hash_token,
+)
 from app.models.user import RefreshToken, User
 
 
@@ -52,7 +57,7 @@ async def rotate_refresh_token(
         select(RefreshToken).where(
             RefreshToken.token_hash == token_hash,
             RefreshToken.revoked == False,  # noqa: E712
-            RefreshToken.expires_at > datetime.now(timezone.utc),
+            RefreshToken.expires_at > datetime.now(UTC),
         )
     )
     db_token = result.scalar_one_or_none()
