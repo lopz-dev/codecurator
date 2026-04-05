@@ -12,16 +12,13 @@ from app.services.auth_service import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-COOKIE_OPTS = {
-    "httponly": True,
-    "samesite": "lax",
-    "secure": False,  # Set True in prod behind HTTPS
-}
-
-
 def _set_auth_cookies(response: Response, access: str, refresh: str) -> None:
-    response.set_cookie("access_token", access, max_age=3600, **COOKIE_OPTS)
-    response.set_cookie("refresh_token", refresh, max_age=7 * 86400, **COOKIE_OPTS)
+    response.set_cookie(
+        "access_token", access, max_age=3600, httponly=True, samesite="lax", secure=False
+    )
+    response.set_cookie(
+        "refresh_token", refresh, max_age=7 * 86400, httponly=True, samesite="lax", secure=False
+    )
 
 
 @router.post("/login", response_model=TokenResponse)

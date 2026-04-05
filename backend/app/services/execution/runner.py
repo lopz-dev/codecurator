@@ -6,13 +6,14 @@ import os
 import tempfile
 import time
 import uuid
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.db.session import AsyncSessionLocal
 from app.models.submission import Submission, SubmissionResult, SubmissionStatus
-from app.services.execution.sandbox import build_docker_create_flags, get_lang_config
+from app.services.execution.sandbox import LangConfig, build_docker_create_flags, get_lang_config
 from app.services.grading_service import compute_best_and_grade
 from app.services.notification_service import notify_submission_graded
 
@@ -82,7 +83,8 @@ async def _run_process(
             elapsed = (time.monotonic() - start) * 1000
             return -1, "", "Time limit exceeded", elapsed
         elapsed = (time.monotonic() - start) * 1000
-        return proc.returncode, stdout.decode(errors="replace"), stderr.decode(errors="replace"), elapsed
+        rc = proc.returncode if proc.returncode is not None else -1
+        return rc, stdout.decode(errors="replace"), stderr.decode(errors="replace"), elapsed
     except Exception as exc:
         elapsed = (time.monotonic() - start) * 1000
         return -1, "", str(exc), elapsed
@@ -98,7 +100,7 @@ async def _ensure_image(image: str) -> None:
 
 
 async def _run_in_sandbox(
-    lang_config,
+    lang_config: LangConfig,
     code: str,
     stdin_data: str,
     memory_mb: int,
@@ -159,7 +161,7 @@ async def _run_in_sandbox(
                 os.unlink(tmp_path)
 
 
-async def _mark_error(submission, problem, db) -> None:
+async def _mark_error(submission: Submission, problem: Any, db: Any) -> None:
     submission.status = SubmissionStatus.error
     await db.commit()
     await notify_submission_graded(submission.student_id, problem.title, problem.id, submission.id, False, db)

@@ -1,6 +1,7 @@
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 
 from jose import JWTError, jwt
 
@@ -17,7 +18,7 @@ def create_access_token(user_id: uuid.UUID, role: str) -> str:
         "exp": expire,
         "type": "access",
     }
-    return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+    return cast(str, jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM))
 
 
 def create_refresh_token(user_id: uuid.UUID) -> tuple[str, datetime]:
@@ -29,21 +30,21 @@ def create_refresh_token(user_id: uuid.UUID) -> tuple[str, datetime]:
         "type": "refresh",
         "jti": str(uuid.uuid4()),
     }
-    raw = jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+    raw = cast(str, jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM))
     return raw, expire
 
 
-def decode_access_token(token: str) -> dict[str, str]:
+def decode_access_token(token: str) -> dict[str, Any]:
     """Raises JWTError if invalid or expired."""
-    payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+    payload: dict[str, Any] = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
     if payload.get("type") != "access":
         raise JWTError("Not an access token")
     return payload
 
 
-def decode_refresh_token(token: str) -> dict[str, str]:
+def decode_refresh_token(token: str) -> dict[str, Any]:
     """Raises JWTError if invalid or expired."""
-    payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+    payload: dict[str, Any] = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
     if payload.get("type") != "refresh":
         raise JWTError("Not a refresh token")
     return payload

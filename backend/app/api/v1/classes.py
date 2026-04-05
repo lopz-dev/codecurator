@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import and_, select
@@ -39,7 +40,7 @@ async def _require_class_access(
     class_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> tuple:
+) -> tuple[Any, Any]:
     """Dependency: returns (class, user) if teacher owns it or student is enrolled."""
     class_ = await get_class_by_id(class_id, db)
     if class_ is None:
@@ -75,7 +76,7 @@ async def list_classes(
 
 @router.get("/{class_id}", response_model=ClassRead)
 async def get_class(
-    dep: tuple = Depends(_require_class_access),
+    dep: tuple[Any, Any] = Depends(_require_class_access),
 ) -> ClassRead:
     class_, _ = dep
     return ClassRead.model_validate(class_)
@@ -177,7 +178,7 @@ async def get_class_stats(
     class_id: uuid.UUID,
     teacher: User = Depends(require_role("teacher", "superadmin")),
     db: AsyncSession = Depends(get_db),
-) -> dict:
+) -> dict[str, Any]:
     class_ = await get_class_by_id(class_id, db)
     if class_ is None or class_.teacher_id != teacher.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
@@ -244,7 +245,7 @@ async def get_submission_counts(
     class_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> dict:
+) -> dict[str, Any]:
     """Per-problem count of students who have submitted. Accessible to enrolled students."""
     class_ = await get_class_by_id(class_id, db)
     if class_ is None:

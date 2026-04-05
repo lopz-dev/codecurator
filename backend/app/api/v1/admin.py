@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -35,7 +36,7 @@ AdminUser = Depends(require_role("superadmin"))
 async def admin_stats(
     _: User = AdminUser,
     db: AsyncSession = Depends(get_db),
-) -> dict:
+) -> dict[str, Any]:
     # User counts by role
     users_result = await db.execute(select(User.role, func.count()).group_by(User.role))
     users_by_role = {row[0].value: row[1] for row in users_result.all()}

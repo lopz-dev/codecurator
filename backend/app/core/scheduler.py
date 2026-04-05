@@ -4,7 +4,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-_scheduler_task: asyncio.Task | None = None
+_scheduler_task: asyncio.Task[None] | None = None
 
 
 async def _run_scheduler() -> None:
@@ -23,7 +23,7 @@ async def _run_scheduler() -> None:
             logger.exception("Scheduler error: %s", exc)
 
 
-def start_scheduler() -> asyncio.Task:
+def start_scheduler() -> asyncio.Task[None]:
     global _scheduler_task
     _scheduler_task = asyncio.create_task(_run_scheduler())
     return _scheduler_task
