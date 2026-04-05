@@ -1,14 +1,16 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_role
 from app.db.session import get_db
 from app.models.class_ import Class
+from app.models.enrollment import Enrollment
 from app.models.platform_config import PlatformConfig
 from app.models.problem import Problem
+from app.models.submission import Submission, SubmissionStatus
 from app.models.user import User, UserRole
 from app.schemas.class_ import ClassRead
 from app.schemas.problem import ProblemRead, ProblemUpdate
@@ -25,6 +27,59 @@ from app.services.user_service import (
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 AdminUser = Depends(require_role("superadmin"))
+
+
+# ── Dashboard Stats ────────────────────────────────────────────────────────
+
+@router.get("/stats")
+async def admin_stats(
+    _: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    # User counts by role
+    users_result = await db.execute(select(User.role, func.count()).group_by(User.role))
+    users_by_role = {row[0].value: row[1] for row in users_result.all()}
+
+    active_result = await db.execute(select(func.count()).where(User.is_active == True))  # noqa: E712
+    inactive_result = await db.execute(select(func.count()).where(User.is_active == False))  # noqa: E712
+
+    # Class counts
+    classes_result = await db.execute(select(func.count()).select_from(Class))
+    archived_result = await db.execute(select(func.count()).where(Class.is_archived == True))  # noqa: E712
+
+    # Problem counts
+    problems_result = await db.execute(select(func.count()).select_from(Problem))
+    published_result = await db.execute(select(func.count()).where(Problem.is_published == True))  # noqa: E712
+
+    # Submission counts by status
+    subs_result = await db.execute(select(Submission.status, func.count()).group_by(Submission.status))
+    subs_by_status = {row[0].value: row[1] for row in subs_result.all()}
+    total_submissions = sum(subs_by_status.values())
+
+    # Enrollment count
+    enrollments_result = await db.execute(select(func.count()).select_from(Enrollment))
+
+    return {
+        "users": {
+            "total": sum(users_by_role.values()),
+            "by_role": users_by_role,
+            "active": active_result.scalar(),
+            "inactive": inactive_result.scalar(),
+        },
+        "classes": {
+            "total": classes_result.scalar(),
+            "archived": archived_result.scalar(),
+        },
+        "problems": {
+            "total": problems_result.scalar(),
+            "published": published_result.scalar(),
+        },
+        "submissions": {
+            "total": total_submissions,
+            "by_status": subs_by_status,
+        },
+        "enrollments": enrollments_result.scalar(),
+    }
 
 
 # ── Users ──────────────────────────────────────────────────────────────────

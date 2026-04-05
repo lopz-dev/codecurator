@@ -1,5 +1,11 @@
 import api from './api'
 
+// Dashboard
+export async function adminGetStats() {
+  const res = await api.get('/admin/stats')
+  return res.data
+}
+
 // Users
 export async function adminListUsers() {
   const res = await api.get('/admin/users')
