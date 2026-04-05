@@ -77,7 +77,13 @@ async def create_submission(
     )
     db.add(submission)
     await db.commit()
-    await db.refresh(submission)
+
+    result = await db.execute(
+        select(Submission)
+        .where(Submission.id == submission.id)
+        .options(selectinload(Submission.results))
+    )
+    submission = result.scalar_one()
 
     # Kick off background execution
     background_tasks.add_task(_run_submission_bg, submission.id)
@@ -100,22 +106,38 @@ async def list_submissions(
     if problem is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
 
-    query = (
-        select(Submission)
-        .where(Submission.problem_id == problem_id)
-        .options(selectinload(Submission.results))
-        .order_by(Submission.submitted_at.desc())
-    )
+    is_teacher = current_user.role == UserRole.teacher
+
     if current_user.role == UserRole.student:
-        query = query.where(Submission.student_id == current_user.id)
-    elif current_user.role == UserRole.teacher:
+        query = (
+            select(Submission)
+            .where(Submission.problem_id == problem_id, Submission.student_id == current_user.id)
+            .options(selectinload(Submission.results))
+            .order_by(Submission.submitted_at.desc())
+        )
+    elif is_teacher:
         class_ = await get_class_by_id(problem.class_id, db)
         if class_ is None or class_.teacher_id != current_user.id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+        query = (
+            select(Submission)
+            .where(Submission.problem_id == problem_id)
+            .options(selectinload(Submission.results), selectinload(Submission.student))
+            .order_by(Submission.submitted_at.desc())
+        )
+    else:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
 
     result = await db.execute(query)
     subs = result.scalars().all()
-    return [SubmissionRead.model_validate(s) for s in subs]
+
+    out = []
+    for s in subs:
+        data = SubmissionRead.model_validate(s)
+        if is_teacher:
+            data.student_name = s.student.name
+        out.append(data)
+    return out
 
 
 @router.get("/submissions/{submission_id}", response_model=SubmissionRead)

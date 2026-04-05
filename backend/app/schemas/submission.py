@@ -27,7 +27,9 @@ class SubmissionRead(BaseModel):
     id: uuid.UUID
     problem_id: uuid.UUID
     student_id: uuid.UUID
+    student_name: str | None = None
     language: str
+    code: str
     submitted_at: datetime
     status: SubmissionStatus
     is_best: bool
