@@ -20,3 +20,8 @@ export async function updateTestCase(id, data) {
 export async function deleteTestCase(id) {
   await api.delete(`/test-cases/${id}`)
 }
+
+export async function activateVersion(problemId, versionId) {
+  const res = await api.post(`/problems/${problemId}/test-case-versions/${versionId}/activate`)
+  return res.data
+}

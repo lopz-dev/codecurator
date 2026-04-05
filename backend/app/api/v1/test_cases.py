@@ -21,9 +21,11 @@ from app.services.problem_service import get_problem_by_id
 from app.services.test_case_service import (
     create_version_with_cases,
     delete_test_case,
+    duplicate_version,
     get_all_versions,
     get_latest_version,
     get_test_case_by_id,
+    get_version_by_id,
     update_test_case,
 )
 
@@ -89,6 +91,32 @@ async def create_version(
     await notify_students_of_new_version(problem, version, db)
 
     return TestCaseVersionRead.model_validate(version)
+
+
+@router.post(
+    "/problems/{problem_id}/test-case-versions/{version_id}/activate",
+    response_model=TestCaseVersionRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def activate_version(
+    problem_id: uuid.UUID,
+    version_id: uuid.UUID,
+    teacher: User = Depends(require_role("teacher", "superadmin")),
+    db: AsyncSession = Depends(get_db),
+) -> TestCaseVersionRead:
+    problem = await get_problem_by_id(problem_id, db)
+    if problem is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    class_ = await get_class_by_id(problem.class_id, db)
+    if class_ is None or class_.teacher_id != teacher.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+
+    source = await get_version_by_id(version_id, db)
+    if source is None or source.problem_id != problem_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+    new_version = await duplicate_version(source, db)
+    return TestCaseVersionRead.model_validate(new_version)
 
 
 @router.patch("/test-cases/{tc_id}", response_model=TestCaseRead)

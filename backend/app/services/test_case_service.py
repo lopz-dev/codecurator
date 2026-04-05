@@ -73,6 +73,51 @@ async def create_version_with_cases(
     return result2.scalar_one()
 
 
+async def get_version_by_id(
+    version_id: uuid.UUID, db: AsyncSession
+) -> TestCaseVersion | None:
+    result = await db.execute(
+        select(TestCaseVersion)
+        .where(TestCaseVersion.id == version_id)
+        .options(selectinload(TestCaseVersion.test_cases))
+    )
+    return result.scalar_one_or_none()
+
+
+async def duplicate_version(
+    source: TestCaseVersion, db: AsyncSession
+) -> TestCaseVersion:
+    """Create a new version that is a copy of source, making it the latest."""
+    result = await db.execute(
+        select(func.max(TestCaseVersion.version_number)).where(
+            TestCaseVersion.problem_id == source.problem_id
+        )
+    )
+    next_version = (result.scalar() or 0) + 1
+
+    new_ver = TestCaseVersion(problem_id=source.problem_id, version_number=next_version)
+    db.add(new_ver)
+    await db.flush()
+
+    for tc in source.test_cases:
+        db.add(TestCase(
+            version_id=new_ver.id,
+            input=tc.input,
+            expected_output=tc.expected_output,
+            is_public=tc.is_public,
+            order_index=tc.order_index,
+        ))
+
+    await db.commit()
+
+    result2 = await db.execute(
+        select(TestCaseVersion)
+        .where(TestCaseVersion.id == new_ver.id)
+        .options(selectinload(TestCaseVersion.test_cases))
+    )
+    return result2.scalar_one()
+
+
 async def get_test_case_by_id(tc_id: uuid.UUID, db: AsyncSession) -> TestCase | None:
     result = await db.execute(select(TestCase).where(TestCase.id == tc_id))
     return result.scalar_one_or_none()
