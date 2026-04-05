@@ -12,6 +12,8 @@ const ClassLeaderboardPage = lazy(() => import('@/pages/ClassLeaderboardPage'))
 const NewProblemPage = lazy(() => import('@/pages/NewProblemPage'))
 const ProblemPage = lazy(() => import('@/pages/ProblemPage'))
 const SubmissionsPage = lazy(() => import('@/pages/SubmissionsPage'))
+const TeacherSubmissionsPage = lazy(() => import('@/pages/TeacherSubmissionsPage'))
+const EditTestCasesPage = lazy(() => import('@/pages/EditTestCasesPage'))
 const AdminPage = lazy(() => import('@/pages/AdminPage'))
 
 const Fallback = () => (
@@ -105,6 +107,26 @@ export const router = createBrowserRouter([
       <ProtectedRoute allowedRoles={['student']}>
         <Suspense fallback={<Fallback />}>
           <SubmissionsPage />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/problems/:id/test-cases/edit',
+    element: (
+      <ProtectedRoute allowedRoles={['teacher']}>
+        <Suspense fallback={<Fallback />}>
+          <EditTestCasesPage />
+        </Suspense>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: '/problems/:id/student-submissions',
+    element: (
+      <ProtectedRoute allowedRoles={['teacher']}>
+        <Suspense fallback={<Fallback />}>
+          <TeacherSubmissionsPage />
         </Suspense>
       </ProtectedRoute>
     ),
