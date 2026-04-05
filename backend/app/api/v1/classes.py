@@ -1,12 +1,15 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import require_role
 from app.auth.middleware import get_current_user
 from app.db.session import get_db
-from app.models.user import User
+from app.models.problem import Problem
+from app.models.submission import Submission, SubmissionResult, SubmissionStatus
+from app.models.user import User, UserRole
 from app.schemas.class_ import ClassCreate, ClassRead, ClassUpdate, EnrollRequest, LeaderboardSettingsUpdate
 from app.schemas.user import UserRead
 from app.services.class_service import (
@@ -26,25 +29,23 @@ from app.models.notification import NotificationType
 router = APIRouter(prefix="/classes", tags=["classes"])
 
 
-def _require_class_access(class_id: uuid.UUID):
-    """Dependency: returns class if teacher owns it or student is enrolled."""
-    async def _dep(
-        current_user: User = Depends(get_current_user),
-        db: AsyncSession = Depends(get_db),
-    ) -> tuple:
-        class_ = await get_class_by_id(class_id, db)
-        if class_ is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Class not found")
-        from app.models.user import UserRole
-        if current_user.role == UserRole.teacher:
-            if class_.teacher_id != current_user.id:
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
-        elif current_user.role == UserRole.student:
-            enrolled = await is_student_enrolled(class_id, current_user.id, db)
-            if not enrolled:
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
-        return class_, current_user
-    return _dep
+async def _require_class_access(
+    class_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> tuple:
+    """Dependency: returns (class, user) if teacher owns it or student is enrolled."""
+    class_ = await get_class_by_id(class_id, db)
+    if class_ is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Class not found")
+    if current_user.role == UserRole.teacher:
+        if class_.teacher_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+    elif current_user.role == UserRole.student:
+        enrolled = await is_student_enrolled(class_id, current_user.id, db)
+        if not enrolled:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+    return class_, current_user
 
 
 @router.post("", response_model=ClassRead, status_code=status.HTTP_201_CREATED)
@@ -68,9 +69,7 @@ async def list_classes(
 
 @router.get("/{class_id}", response_model=ClassRead)
 async def get_class(
-    class_id: uuid.UUID,
-    dep=Depends(_require_class_access),  # noqa: B008 - used via Depends
-    db: AsyncSession = Depends(get_db),
+    dep: tuple = Depends(_require_class_access),
 ) -> ClassRead:
     class_, _ = dep
     return ClassRead.model_validate(class_)
@@ -165,3 +164,113 @@ async def update_leaderboard_settings(
         await db.commit()
         await db.refresh(class_)
     return ClassRead.model_validate(class_)
+
+
+@router.get("/{class_id}/stats")
+async def get_class_stats(
+    class_id: uuid.UUID,
+    teacher: User = Depends(require_role("teacher", "superadmin")),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    class_ = await get_class_by_id(class_id, db)
+    if class_ is None or class_.teacher_id != teacher.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+    students = await get_students(class_, db)
+    student_ids = {s.id for s in students}
+    total_students = len(student_ids)
+
+    problems_result = await db.execute(
+        select(Problem).where(Problem.class_id == class_id)
+    )
+    problems = problems_result.scalars().all()
+
+    problem_stats = []
+    for problem in problems:
+        # Students who have at least one done submission
+        subs_result = await db.execute(
+            select(Submission.student_id).where(
+                and_(
+                    Submission.problem_id == problem.id,
+                    Submission.status == SubmissionStatus.done,
+                    Submission.student_id.in_(student_ids),
+                )
+            ).distinct()
+        )
+        submitted = set(subs_result.scalars().all())
+
+        # Students whose best submission has all test cases passing
+        best_subs_result = await db.execute(
+            select(Submission).where(
+                and_(
+                    Submission.problem_id == problem.id,
+                    Submission.is_best == True,  # noqa: E712
+                    Submission.status == SubmissionStatus.done,
+                    Submission.student_id.in_(student_ids),
+                )
+            )
+        )
+        best_subs = best_subs_result.scalars().all()
+
+        passed_count = 0
+        for sub in best_subs:
+            results_result = await db.execute(
+                select(SubmissionResult).where(SubmissionResult.submission_id == sub.id)
+            )
+            results = results_result.scalars().all()
+            if results and all(r.passed for r in results):
+                passed_count += 1
+
+        problem_stats.append({
+            "problem_id": str(problem.id),
+            "students_submitted": len(submitted),
+            "students_passed": passed_count,
+        })
+
+    return {
+        "total_students": total_students,
+        "problem_stats": problem_stats,
+    }
+
+
+@router.get("/{class_id}/submission-counts")
+async def get_submission_counts(
+    class_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Per-problem count of students who have submitted. Accessible to enrolled students."""
+    class_ = await get_class_by_id(class_id, db)
+    if class_ is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+    if current_user.role == UserRole.student:
+        enrolled = await is_student_enrolled(class_id, current_user.id, db)
+        if not enrolled:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+    elif current_user.role == UserRole.teacher:
+        if class_.teacher_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+
+    students = await get_students(class_, db)
+    student_ids = {s.id for s in students}
+
+    problems_result = await db.execute(
+        select(Problem).where(Problem.class_id == class_id)
+    )
+    problems = problems_result.scalars().all()
+
+    counts = {}
+    for problem in problems:
+        subs_result = await db.execute(
+            select(Submission.student_id).where(
+                and_(
+                    Submission.problem_id == problem.id,
+                    Submission.status == SubmissionStatus.done,
+                    Submission.student_id.in_(student_ids),
+                )
+            ).distinct()
+        )
+        counts[str(problem.id)] = len(subs_result.scalars().all())
+
+    return counts

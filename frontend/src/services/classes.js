@@ -42,3 +42,13 @@ export async function updateLeaderboardSettings(classId, data) {
   const res = await api.patch(`/classes/${classId}/leaderboard-settings`, data)
   return res.data
 }
+
+export async function getClassStats(classId) {
+  const res = await api.get(`/classes/${classId}/stats`)
+  return res.data
+}
+
+export async function getSubmissionCounts(classId) {
+  const res = await api.get(`/classes/${classId}/submission-counts`)
+  return res.data
+}
