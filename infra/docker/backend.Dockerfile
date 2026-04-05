@@ -1,18 +1,17 @@
+FROM docker:27-cli AS docker-cli
+
 FROM python:3.11-slim
 
 WORKDIR /app
 
-# Create non-root user
-RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+# Copy Docker CLI binary from the official Docker image
+COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 
 # Install deps first for layer caching
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ .
-
-RUN chown -R appuser:appgroup /app
-USER appuser
 
 EXPOSE 8000
 

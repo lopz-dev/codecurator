@@ -22,6 +22,7 @@ services:
     build:
       context: ..
       dockerfile: infra/docker/backend.Dockerfile
+    user: root
     restart: unless-stopped
     env_file:
       - ../backend/.env
@@ -32,31 +33,24 @@ services:
     volumes:
       - ../backend:/app
       - /var/run/docker.sock:/var/run/docker.sock
+      - ../backend/tmp/codecurator:/tmp/codecurator
     depends_on:
       db:
         condition: service_healthy
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
   frontend:
-    build:
-      context: ..
-      dockerfile: infra/docker/frontend.Dockerfile
-    restart: unless-stopped
-    ports:
-      - "5173:80"
-    depends_on:
-      - backend
-
-  nginx:
-    image: nginx:1.27-alpine
-    restart: unless-stopped
-    ports:
-      - "80:80"
+    image: node:20-slim
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    environment:
+      VITE_API_TARGET: http://backend:8000
     volumes:
-      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../frontend:/app
+    ports:
+      - "5173:5173"
     depends_on:
       - backend
-      - frontend
 
 volumes:
   postgres_data:
