@@ -51,10 +51,12 @@ function TestCaseRow({ tc, index, onChange, onRemove }) {
   )
 }
 
-export default function TestCaseEditor({ onSave, saving }) {
-  const [testCases, setTestCases] = useState([
-    { input: '', expected_output: '', is_public: true, order_index: 0 },
-  ])
+export default function TestCaseEditor({ onSave, saving, initialCases }) {
+  const [testCases, setTestCases] = useState(
+    initialCases?.length
+      ? initialCases.map((tc, i) => ({ input: tc.input, expected_output: tc.expected_output, is_public: tc.is_public, order_index: i }))
+      : [{ input: '', expected_output: '', is_public: true, order_index: 0 }]
+  )
 
   function addCase() {
     setTestCases([...testCases, { input: '', expected_output: '', is_public: false, order_index: testCases.length }])
