@@ -22,7 +22,8 @@ export default function LoginPage() {
     try {
       const data = await login(email, password)
       setUser(data.user)
-      navigate('/dashboard', { replace: true })
+      const dest = data.user.role === 'superadmin' ? '/admin' : '/dashboard'
+      navigate(dest, { replace: true })
     } catch (err) {
       setError(err.response?.data?.detail ?? 'Login failed')
     } finally {
