@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createClass } from '@/services/classes'
+import { getErrorMessage } from '@/utils/errors'
 import Layout from '@/components/common/Layout'
 import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'
@@ -22,7 +23,7 @@ export default function NewClassPage() {
       const cls = await createClass({ name, description, class_password: password })
       navigate(`/classes/${cls.id}`)
     } catch (err) {
-      setError(err.response?.data?.detail ?? 'Failed to create class.')
+      setError(getErrorMessage(err, 'Failed to create class.'))
     } finally {
       setLoading(false)
     }

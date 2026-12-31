@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { login } from '@/services/auth'
 import { useAuthStore } from '@/store/authStore'
+import { getErrorMessage } from '@/utils/errors'
 import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'
 import ErrorMessage from '@/components/common/ErrorMessage'
@@ -24,7 +25,7 @@ export default function LoginPage() {
       const dest = data.user.role === 'superadmin' ? '/admin' : '/dashboard'
       navigate(dest, { replace: true })
     } catch (err) {
-      setError(err.response?.data?.detail ?? 'Login failed')
+      setError(getErrorMessage(err, 'Login failed'))
     } finally {
       setLoading(false)
     }

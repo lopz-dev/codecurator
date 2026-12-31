@@ -13,3 +13,8 @@ export function displayStatus(sub) {
   if (sub.status === 'error') return { label: 'error', color: 'red' }
   return { label: sub.status, color: 'yellow' }
 }
+
+/** True once a submission has stopped running, whether it was graded or hit an error. */
+export function isFinished(sub) {
+  return sub?.status === 'done' || sub?.status === 'error'
+}

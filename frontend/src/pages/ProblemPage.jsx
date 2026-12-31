@@ -7,7 +7,8 @@ import { getProblem } from '@/services/problems'
 import { listTestCases, activateVersion } from '@/services/testCases'
 import { submitCode, getSubmission, listSubmissions } from '@/services/submissions'
 import { getProblemLeaderboard } from '@/services/leaderboard'
-import { displayStatus } from '@/utils/submission'
+import { displayStatus, isFinished } from '@/utils/submission'
+import { getErrorMessage } from '@/utils/errors'
 import { useAuthStore } from '@/store/authStore'
 import Layout from '@/components/common/Layout'
 import CodeEditor from '@/components/features/CodeEditor'
@@ -151,6 +152,7 @@ function StudentView({ problem, id }) {
   const [pendingId, setPendingId] = useState(null)
   const [expandedId, setExpandedId] = useState(null)
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const { data: testCases } = useQuery({ queryKey: ['test-cases', id], queryFn: () => listTestCases(id) })
   const { data: allSubmissions } = useQuery({ queryKey: ['submissions', id], queryFn: () => listSubmissions(id), staleTime: 30_000 })
   const { data: leaderboard } = useQuery({ queryKey: ['problem-leaderboard', id], queryFn: () => getProblemLeaderboard(id) })
@@ -158,25 +160,30 @@ function StudentView({ problem, id }) {
   // Poll the pending submission until it finishes, then refresh the list
   const { data: pendingSub } = useQuery({
     queryKey: ['submission', pendingId],
-    queryFn: () => getSubmission(pendingId),
-    enabled: !!pendingId,
-    refetchInterval: (data) => {
-      if (!data) return 2000
-      if (data.status === 'pending' || data.status === 'running') return 2000
-      qc.invalidateQueries({ queryKey: ['submissions', id] })
-      return false
+    queryFn: async () => {
+      const sub = await getSubmission(pendingId)
+      if (isFinished(sub)) {
+        qc.invalidateQueries({ queryKey: ['submissions', id] })
+        qc.invalidateQueries({ queryKey: ['problem-leaderboard', id] })
+      }
+      return sub
     },
+    enabled: !!pendingId,
+    refetchInterval: (query) => (isFinished(query.state.data) ? false : 2000),
   })
 
   async function handleSubmit() {
     setError('')
+    setSubmitting(true)
     try {
       const sub = await submitCode(id, language, code)
       setPendingId(sub.id)
       setExpandedId(sub.id)
       qc.invalidateQueries({ queryKey: ['submissions', id] })
     } catch (err) {
-      setError(err.response?.data?.detail ?? 'Submission failed.')
+      setError(getErrorMessage(err, 'Submission failed.'))
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -216,7 +223,7 @@ function StudentView({ problem, id }) {
       </div>
       <CodeEditor value={code} onChange={setCode} language={language} />
       <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-        <Button onClick={handleSubmit} disabled={!code.trim()}>Submit</Button>
+        <Button onClick={handleSubmit} disabled={submitting || !code.trim()}>{submitting ? 'Submitting…' : 'Submit'}</Button>
       </div>
       <ErrorMessage message={error} />
 
