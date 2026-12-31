@@ -18,7 +18,6 @@ class SubmissionResultRead(BaseModel):
     actual_output: str | None
     runtime_ms: int
     error_output: str | None
-    # is_public will be annotated at the API layer
 
     model_config = {"from_attributes": True}
 

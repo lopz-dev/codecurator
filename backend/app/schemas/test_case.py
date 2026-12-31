@@ -23,9 +23,9 @@ class TestCaseRead(BaseModel):
 
 
 class TestCasePublicRead(BaseModel):
-    """Student-facing: omits expected_output for non-public."""
+    """Student-facing: omits input and expected_output for hidden cases."""
     id: uuid.UUID
-    input: str
+    input: str | None = None  # only populated for public cases
     is_public: bool
     order_index: int
     expected_output: str | None = None  # only populated for public cases

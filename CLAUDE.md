@@ -166,7 +166,7 @@ npm run test:e2e     # Run Playwright E2E tests
 
 ```bash
 uvicorn app.main:app --reload            # Dev server with hot reload
-pytest                                   # Run all tests
+pytest                                   # Run all tests (needs PostgreSQL; the DATABASE_URL database name must end in _test)
 pytest tests/unit/ -v                    # Unit tests only
 pytest --cov=app --cov-report=html       # Coverage report
 

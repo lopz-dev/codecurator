@@ -125,7 +125,11 @@ async def copy_problem_endpoint(
     problem = await get_problem_by_id(problem_id, db)
     if problem is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    # Verify target class belongs to teacher
+    # Teachers can only copy their own problems, into their own classes
+    if teacher.role != UserRole.superadmin:
+        source_class = await get_class_by_id(problem.class_id, db)
+        if source_class is None or source_class.teacher_id != teacher.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
     target_class = await get_class_by_id(body.target_class_id, db)
     if target_class is None or target_class.teacher_id != teacher.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Target class not found or not yours")

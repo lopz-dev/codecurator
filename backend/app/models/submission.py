@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, uuid_pk
@@ -17,6 +17,15 @@ class SubmissionStatus(str, enum.Enum):
 
 class Submission(Base):
     __tablename__ = "submissions"
+    __table_args__ = (
+        Index(
+            "uq_submissions_best",
+            "student_id",
+            "problem_id",
+            unique=True,
+            postgresql_where=text("is_best"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     problem_id: Mapped[uuid.UUID] = mapped_column(

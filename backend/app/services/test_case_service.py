@@ -4,6 +4,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.models.class_ import Class
+from app.models.problem import Problem
 from app.models.test_case import TestCase, TestCaseVersion
 from app.schemas.test_case import TestCaseCreate, TestCaseUpdate
 
@@ -120,6 +122,17 @@ async def duplicate_version(
 
 async def get_test_case_by_id(tc_id: uuid.UUID, db: AsyncSession) -> TestCase | None:
     result = await db.execute(select(TestCase).where(TestCase.id == tc_id))
+    return result.scalar_one_or_none()
+
+
+async def get_test_case_teacher_id(tc: TestCase, db: AsyncSession) -> uuid.UUID | None:
+    """Return the teacher who owns the class this test case belongs to."""
+    result = await db.execute(
+        select(Class.teacher_id)
+        .join(Problem, Problem.class_id == Class.id)
+        .join(TestCaseVersion, TestCaseVersion.problem_id == Problem.id)
+        .where(TestCaseVersion.id == tc.version_id)
+    )
     return result.scalar_one_or_none()
 
 
