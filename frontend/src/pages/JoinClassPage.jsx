@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { enrollInClass } from '@/services/classes'
+import { getErrorMessage } from '@/utils/errors'
 import Layout from '@/components/common/Layout'
 import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'
@@ -21,7 +22,7 @@ export default function JoinClassPage() {
       await enrollInClass(classId.trim(), password)
       navigate(`/classes/${classId.trim()}`)
     } catch (err) {
-      setError(err.response?.data?.detail ?? 'Failed to join class.')
+      setError(getErrorMessage(err, 'Failed to join class.'))
     } finally {
       setLoading(false)
     }

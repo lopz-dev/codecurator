@@ -2,10 +2,11 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.db.locks import lock_student_problem
 from app.models.grade import Grade
 from app.models.submission import Submission, SubmissionStatus
 
@@ -30,6 +31,9 @@ async def compute_best_and_grade(
 ) -> None:
     from app.models.problem import Problem
     from app.services.test_case_service import get_latest_version
+
+    # Two submissions can finish together; grade them one at a time
+    await lock_student_problem(student_id, problem_id, db)
 
     # Load problem
     prob_result = await db.execute(select(Problem).where(Problem.id == problem_id))
@@ -57,6 +61,8 @@ async def compute_best_and_grade(
             )
         )
         .options(selectinload(Submission.results))
+        # Another run may have changed rows this session already holds
+        .execution_options(populate_existing=True)
     )
     submissions = list(subs_result.scalars().all())
 
@@ -78,9 +84,19 @@ async def compute_best_and_grade(
         # Best = max passed test cases; tie-break by earliest submission
         best = max(submissions, key=lambda s: (_stats(s)[0], -s.submitted_at.timestamp()))
 
-    # Clear old is_best flags
-    for sub in submissions:
-        sub.is_best = sub.id == best.id
+    # Move the is_best flag. Clear every other submission first, including those on older
+    # test case versions: the uq_submissions_best index allows only one per student and problem.
+    await db.execute(
+        update(Submission)
+        .where(
+            Submission.problem_id == problem_id,
+            Submission.student_id == student_id,
+            Submission.id != best.id,
+            Submission.is_best.is_(True),
+        )
+        .values(is_best=False)
+    )
+    best.is_best = True
     await db.flush()
 
     # Compute score

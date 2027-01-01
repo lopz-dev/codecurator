@@ -6,6 +6,7 @@ import {
   adminGetConfig, adminSetConfig,
   adminListClasses, adminDeleteClass,
 } from '@/services/admin'
+import { getErrorMessage } from '@/utils/errors'
 import Layout from '@/components/common/Layout'
 import Button from '@/components/common/Button'
 import Badge from '@/components/common/Badge'
@@ -137,7 +138,7 @@ function CreateUserForm({ onDone }) {
       qc.invalidateQueries({ queryKey: ['admin-stats'] })
       onDone()
     },
-    onError: (e) => setError(e.response?.data?.detail ?? 'Failed to create user.'),
+    onError: (e) => setError(getErrorMessage(e, 'Failed to create user.')),
   })
 
   function set(field) { return (e) => setForm((f) => ({ ...f, [field]: e.target.value })) }

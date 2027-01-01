@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { createProblem } from '@/services/problems'
+import { getErrorMessage } from '@/utils/errors'
 import Layout from '@/components/common/Layout'
 import Input from '@/components/common/Input'
 import Button from '@/components/common/Button'
@@ -42,7 +43,7 @@ export default function NewProblemPage() {
       const problem = await createProblem(classId, payload)
       navigate(`/problems/${problem.id}`)
     } catch (err) {
-      setError(err.response?.data?.detail ?? 'Failed to create problem.')
+      setError(getErrorMessage(err, 'Failed to create problem.'))
     } finally {
       setLoading(false)
     }
